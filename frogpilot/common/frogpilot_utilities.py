@@ -19,7 +19,8 @@ from pathlib import Path
 from cereal import log, messaging
 from opendbc.can.parser import CANParser
 from openpilot.common.realtime import DT_DMON, DT_HW
-from openpilot.selfdrive.car.toyota.carcontroller import LOCK_CMD
+from openpilot.selfdrive.car.toyota.carcontroller import LOCK_CMD, MIRR_FOLD_R, MIRR_FOLD_L, WINDOW_CLOSE_FR, WINDOW_CLOSE_FL, WINDOW_CLOSE_RR, WINDOW_CLOSE_RL
+
 from openpilot.system.hardware import HARDWARE
 from panda import Panda
 
@@ -171,6 +172,36 @@ def lock_doors(lock_doors_timer, sm):
     with Panda(disable_checks=True) as panda:
       panda.set_safety_mode(panda.SAFETY_TOYOTA)
       panda.can_send(0x750, LOCK_CMD, 0)
+      if params.get_bool("FoldMirrors"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, MIRR_FOLD_R, 0)
+        #panda.send_heartbeat()
+      if params.get_bool("FoldMirrors"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, MIRR_FOLD_L, 0)
+        #panda.send_heartbeat()    
+      if params.get_bool("CloseWindows"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, WINDOW_CLOSE_RR, 0)
+        #panda.send_heartbeat()    
+      if params.get_bool("CloseWindows"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, WINDOW_CLOSE_RL, 0)
+        #panda.send_heartbeat()    
+      if params.get_bool("CloseWindows"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, WINDOW_CLOSE_FL, 0)
+        #panda.send_heartbeat()    
+      if params.get_bool("CloseWindows"):
+        # panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        time.sleep(0.125)
+        panda.can_send(0x750, WINDOW_CLOSE_FR, 0)
+        #panda.send_heartbeat()  
 
     time.sleep(1)
 
