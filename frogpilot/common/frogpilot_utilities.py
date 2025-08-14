@@ -176,8 +176,8 @@ def lock_doors(lock_doors_timer, sm):
       panda.send_heartbeat()
       if params.get_bool("FoldMirrors"):
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-        time.sleep(0.125)
         panda.can_send(0x750, MIRR_FOLD_R, 0)
+        time.sleep(0.125)
         panda.send_heartbeat()
       if params.get_bool("FoldMirrors"):
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
