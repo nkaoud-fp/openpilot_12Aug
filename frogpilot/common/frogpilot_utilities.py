@@ -200,7 +200,7 @@ def lock_doors(lock_doors_timer, sm):
         time.sleep(0.125)
         panda.send_heartbeat()    
       if params.get_bool("CloseWindows"):
-        #panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, WINDOW_CLOSE_FR, 0)
         time.sleep(0.125)
         panda.send_heartbeat()  
