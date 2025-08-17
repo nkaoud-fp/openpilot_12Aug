@@ -350,6 +350,7 @@ std::unordered_map<std::string, uint32_t> keys = {
     {"GasRegenCmd", PERSISTENT},
     {"GoatScream", PERSISTENT},
     {"GreenLightAlert", PERSISTENT},
+    {"HeadlessMode", PERSISTENT},
     {"HideAlerts", PERSISTENT},
     {"HideLeadMarker", PERSISTENT},
     {"HideMapIcon", PERSISTENT},
