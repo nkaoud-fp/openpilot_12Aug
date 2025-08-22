@@ -393,7 +393,7 @@ def get_window_state(code: int, window: str) -> int:
         
         # Determine the numerical value (-1, 0, or 1) for the state
         state_value = round(remainder / weight)
-        decoded_states[win] = state_value
+        decoded_states[win] = 0 # state_value
             
         # Update the remainder for the next calculation
         remainder -= weight * state_value
