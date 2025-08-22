@@ -415,7 +415,7 @@ def get_window_state(code: int, window: str) -> int:
     # --- 5. Save the state of all windows to a file ---
     try:
         timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        log_entry = f"{timestamp} -_ code _- {json.dumps(decoded_states)}\n"
+        log_entry = f"{timestamp} - Code: {code} - {json.dumps(decoded_states)}\n"
         
         with open('/data/media/get_window.txt', 'a') as f:
             f.write(log_entry)
