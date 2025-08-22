@@ -1,8 +1,3 @@
-Of course\! Below is the modified Python script.
-
-The `get_window_state` function has been updated to correctly decode the state for all windows and save this information, along with a timestamp, to `/data/media/get_window.txt`. The original functionality of the script remains unchanged.
-
-```python
 #!/usr/bin/env python3
 import json
 import math
@@ -417,4 +412,3 @@ def get_window_state(code: int, window: str) -> int:
 
     # --- 6. Return the state of the requested window ---
     return decoded_states[window]
-```
