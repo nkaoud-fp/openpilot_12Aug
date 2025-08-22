@@ -145,9 +145,19 @@ def get_lock_status(can_parser, can_sock):
   return can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS"]
 
 def get_windows_status(can_parser, can_sock):
-  can_msgs = messaging.drain_sock_raw(can_sock, wait_for_one=True)
-  can_parser.update_strings(can_msgs)
-  return can_parser.vl["DOOR_LOCKS"]["UNKNOWN_183"]
+  """
+  Reads the window status code from the CAN bus, but only when the
+  door lock status is stable (LOCK_STATUS_CHANGED == 0).
+  """
+  while True:
+    can_msgs = messaging.drain_sock_raw(can_sock, wait_for_one=True)
+    can_parser.update_strings(can_msgs)
+    # Only trust the window status code when the lock status isn't changing
+    if can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS_CHANGED"] == 0:
+      return can_parser.vl["DOOR_LOCKS"]["UNKNOWN_183"]
+    # Wait briefly before checking the next message to avoid a tight loop
+    time.sleep(0.01)
+
 
 def is_url_pingable(url):
   headers = {"User-Agent": "frogpilot-ping-test/1.0 (https://github.com/FrogAi/FrogPilot)"}
