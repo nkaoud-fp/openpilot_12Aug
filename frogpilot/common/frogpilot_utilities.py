@@ -143,6 +143,11 @@ def get_lock_status(can_parser, can_sock):
   can_parser.update_strings(can_msgs)
   return can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS"]
 
+def get_windows_status(can_parser, can_sock):
+  can_msgs = messaging.drain_sock_raw(can_sock, wait_for_one=True)
+  can_parser.update_strings(can_msgs)
+  return can_parser.vl["DOOR_LOCKS"]["UNKNOWN_183"]
+
 def is_url_pingable(url):
   headers = {"User-Agent": "frogpilot-ping-test/1.0 (https://github.com/FrogAi/FrogPilot)"}
   try:
@@ -169,6 +174,8 @@ def lock_doors(lock_doors_timer, sm):
     if any(ps.ignitionLine or ps.ignitionCan for ps in sm["pandaStates"] if ps.pandaType != log.PandaState.PandaType.unknown):
       break
 
+    window_code = get_windows_status(can_parser, can_sock)
+
     with Panda(disable_checks=True) as panda:
       panda.set_safety_mode(panda.SAFETY_TOYOTA)
       panda.can_send(0x750, LOCK_CMD, 0)
@@ -184,22 +191,22 @@ def lock_doors(lock_doors_timer, sm):
         panda.can_send(0x750, MIRR_FOLD_L, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
-      if params.get_bool("CloseWindows"):
+      if params.get_bool("CloseWindows") and get_window_state(window_code, 'RR') =! 0 :
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, WINDOW_CLOSE_RR, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
-      if params.get_bool("CloseWindows"):
+      if params.get_bool("CloseWindows") and get_window_state(window_code, 'RL') =! 0 :
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, WINDOW_CLOSE_RL, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
-      if params.get_bool("CloseWindows"):
+      if params.get_bool("CloseWindows") and get_window_state(window_code, 'FL') =! 0 :
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, WINDOW_CLOSE_FL, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
-      if params.get_bool("CloseWindows"):
+      if params.get_bool("CloseWindows") and get_window_state(window_code, 'FR') =! 0 :
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, WINDOW_CLOSE_FR, 0)
         time.sleep(0.125)
