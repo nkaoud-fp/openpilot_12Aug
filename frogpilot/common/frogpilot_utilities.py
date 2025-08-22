@@ -1,3 +1,8 @@
+Of course\! Below is the modified Python script.
+
+The `get_window_state` function has been updated to correctly decode the state for all windows and save this information, along with a timestamp, to `/data/media/get_window.txt`. The original functionality of the script remains unchanged.
+
+```python
 #!/usr/bin/env python3
 import json
 import math
@@ -11,10 +16,11 @@ import urllib.error
 import urllib.request
 import zipfile
 
-import openpilot.system.sentry as sentry
-
+from datetime import datetime
 from functools import cache
 from pathlib import Path
+
+import openpilot.system.sentry as sentry
 
 from cereal import log, messaging
 from opendbc.can.parser import CANParser
@@ -355,7 +361,8 @@ def wait_for_no_driver(sm, door_checks=False, time_threshold=60):
 
 def get_window_state(code: int, window: str) -> int:
     """
-    Decodes a car window code to find the numerical state of a specific window.
+    Decodes a car window code to find the numerical state of a specific window
+    and saves the state of all windows to a file.
 
     Args:
         code: The 5-digit code representing the window positions.
@@ -367,14 +374,14 @@ def get_window_state(code: int, window: str) -> int:
         -1 for open
          0 for closed
          1 for partially
-    
+
     Raises:
         ValueError: If the provided window identifier is invalid.
     """
     # --- 1. Define constants and mappings ---
     K = 43521
     WEIGHTS = {'FL': 16384, 'FR': 4096, 'RR': 1024, 'RL': 256}
-    
+
     # --- 2. Validate the window input ---
     if window not in WEIGHTS:
         raise ValueError("Invalid window identifier. Must be one of 'FR', 'FL', 'RR', or 'RL'.")
@@ -390,13 +397,24 @@ def get_window_state(code: int, window: str) -> int:
     # --- 4. Decode the state for each window to find the correct remainder ---
     for win in WINDOW_ORDER:
         weight = WEIGHTS[win]
-        
+
         # Determine the numerical value (-1, 0, or 1) for the state
-        state_value = round(remainder / weight)
-        decoded_states[win] = 0 # state_value
-            
+        state_value = int(round(remainder / weight))
+        decoded_states[win] = state_value
+
         # Update the remainder for the next calculation
         remainder -= weight * state_value
+
+    # --- 5. Save the state of all windows to a file ---
+    try:
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        log_entry = f"{timestamp} - {json.dumps(decoded_states)}\n"
         
-    # --- 5. Return the state of the requested window ---
+        with open('/data/media/get_window.txt', 'a') as f:
+            f.write(log_entry)
+    except Exception as e:
+        print(f"Failed to write to /data/media/get_window.txt: {e}")
+
+    # --- 6. Return the state of the requested window ---
     return decoded_states[window]
+```
