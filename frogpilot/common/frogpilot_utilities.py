@@ -356,3 +356,50 @@ def wait_for_no_driver(sm, door_checks=False, time_threshold=60):
 
   params.remove("IsDriverViewEnabled")
 
+def get_window_state(code: int, window: str) -> int:
+    """
+    Decodes a car window code to find the numerical state of a specific window.
+
+    Args:
+        code: The 5-digit code representing the window positions.
+        window: The identifier for the window to check.
+                Must be one of 'FR', 'FL', 'RR', 'RL'.
+
+    Returns:
+        An integer representing the window's state:
+        -1 for open
+         0 for closed
+         1 for partially
+    
+    Raises:
+        ValueError: If the provided window identifier is invalid.
+    """
+    # --- 1. Define constants and mappings ---
+    K = 43521
+    WEIGHTS = {'FL': 16384, 'FR': 4096, 'RR': 1024, 'RL': 256}
+    
+    # --- 2. Validate the window input ---
+    if window not in WEIGHTS:
+        raise ValueError("Invalid window identifier. Must be one of 'FR', 'FL', 'RR', or 'RL'.")
+
+    # The order of processing must be from largest weight to smallest
+    WINDOW_ORDER = ['FL', 'FR', 'RR', 'RL']
+
+    # --- 3. Calculate the base value and initialize ---
+    base_value = code - K
+    remainder = base_value
+    decoded_states = {}
+
+    # --- 4. Decode the state for each window to find the correct remainder ---
+    for win in WINDOW_ORDER:
+        weight = WEIGHTS[win]
+        
+        # Determine the numerical value (-1, 0, or 1) for the state
+        state_value = round(remainder / weight)
+        decoded_states[win] = state_value
+            
+        # Update the remainder for the next calculation
+        remainder -= weight * state_value
+        
+    # --- 5. Return the state of the requested window ---
+    return decoded_states[window]
