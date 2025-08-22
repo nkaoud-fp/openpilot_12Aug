@@ -191,26 +191,16 @@ def lock_doors(lock_doors_timer, sm):
         panda.can_send(0x750, MIRR_FOLD_L, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
-      if params.get_bool("CloseWindows") and get_window_state(window_code, 'RR') =! 0 :
-        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-        panda.can_send(0x750, WINDOW_CLOSE_RR, 0)
-        time.sleep(0.125)
-        panda.send_heartbeat()    
-      if params.get_bool("CloseWindows") and get_window_state(window_code, 'RL') =! 0 :
-        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-        panda.can_send(0x750, WINDOW_CLOSE_RL, 0)
-        time.sleep(0.125)
-        panda.send_heartbeat()    
-      if params.get_bool("CloseWindows") and get_window_state(window_code, 'FL') =! 0 :
-        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-        panda.can_send(0x750, WINDOW_CLOSE_FL, 0)
-        time.sleep(0.125)
-        panda.send_heartbeat()    
-      if params.get_bool("CloseWindows") and get_window_state(window_code, 'FR') =! 0 :
-        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-        panda.can_send(0x750, WINDOW_CLOSE_FR, 0)
-        time.sleep(0.125)
-        panda.send_heartbeat()  
+        
+      if params.get_bool("CloseWindows"):
+        window_positions = {'RR': WINDOW_CLOSE_RR, 'RL': WINDOW_CLOSE_RL, 'FL': WINDOW_CLOSE_FL, 'FR': WINDOW_CLOSE_FR}
+        for window, command in window_positions.items():
+          if get_window_state(window_code, window) != 0:
+            panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            panda.can_send(0x750, command, 0)
+            time.sleep(0.125)
+            panda.send_heartbeat()
+      
 
     time.sleep(1)
 
