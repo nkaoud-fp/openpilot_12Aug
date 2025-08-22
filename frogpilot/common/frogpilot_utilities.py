@@ -168,6 +168,8 @@ def lock_doors(lock_doors_timer, sm):
 
   can_parser = CANParser("toyota_nodsu_pt_generated", [("DOOR_LOCKS", 3)], bus=0)
   can_sock = messaging.sub_sock("can", timeout=100)
+  window_code = get_windows_status(can_parser, can_sock)
+
 
   while True:
     sm.update()
@@ -175,7 +177,7 @@ def lock_doors(lock_doors_timer, sm):
     if any(ps.ignitionLine or ps.ignitionCan for ps in sm["pandaStates"] if ps.pandaType != log.PandaState.PandaType.unknown):
       break
 
-    window_code = get_windows_status(can_parser, can_sock)
+    #window_code = get_windows_status(can_parser, can_sock)
 
     with Panda(disable_checks=True) as panda:
       panda.set_safety_mode(panda.SAFETY_TOYOTA)
