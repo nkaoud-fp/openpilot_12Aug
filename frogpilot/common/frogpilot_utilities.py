@@ -144,21 +144,6 @@ def get_lock_status(can_parser, can_sock):
   can_parser.update_strings(can_msgs)
   return can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS"]
 
-def get_windows_status(can_parser, can_sock):
-  """
-  Reads the window status code from the CAN bus, but only when the
-  door lock status is stable (LOCK_STATUS_CHANGED == 0).
-  """
-  while True:
-    can_msgs = messaging.drain_sock_raw(can_sock, wait_for_one=True)
-    can_parser.update_strings(can_msgs)
-    # Only trust the window status code when the lock status isn't changing
-    if can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS_CHANGED"] == 0:
-      return can_parser.vl["DOOR_LOCKS"]["UNKNOWN_183"]
-    # Wait briefly before checking the next message to avoid a tight loop
-    time.sleep(0.01)
-
-
 def is_url_pingable(url):
   headers = {"User-Agent": "frogpilot-ping-test/1.0 (https://github.com/FrogAi/FrogPilot)"}
   try:
@@ -174,28 +159,31 @@ def is_url_pingable(url):
     return False
 
 def lock_doors(lock_doors_timer, sm):
-  #wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
+  # wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
 
   can_parser = CANParser("toyota_nodsu_pt_generated", [("DOOR_LOCKS", 3)], bus=0)
   can_sock = messaging.sub_sock("can", timeout=100)
-  #window_code = get_windows_status(can_parser, can_sock)
 
   # --- MODIFICATION START ---
-  # Initialize window_code and try up to 4 times to get a non-zero code
+  # Initialize window_code and try to get a non-zero code
   window_code = 0
-  for _ in range(4):
-    code = get_windows_status(can_parser, can_sock)
-    if code != 0:
-      window_code = code
-      break  # Success! Exit the loop
-    time.sleep(0.2) # Wait before retrying
+  for _ in range(8):  # Try up to 8 times
+    # Loop to get a stable window status code
+    while True:
+        can_msgs = messaging.drain_sock_raw(can_sock, wait_for_one=True)
+        can_parser.update_strings(can_msgs)
+        if can_parser.vl["DOOR_LOCKS"]["LOCK_STATUS_CHANGED"] == 0:
+            # Assign directly and check if we should break out of the retry loop
+            window_code = can_parser.vl["DOOR_LOCKS"]["UNKNOWN_183"]
+            break
+        time.sleep(0.1) # Avoid tight loop while waiting for stable lock status
+    
+    if window_code != 0:
+      break  # Success! Exit the retry loop
+    time.sleep(0.5) # Wait before retrying
   # --- MODIFICATION END ---
-  #window_code = get_windows_status(can_parser, can_sock)
-
   
   wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
-
-
 
   while True:
     sm.update()
@@ -203,28 +191,22 @@ def lock_doors(lock_doors_timer, sm):
     if any(ps.ignitionLine or ps.ignitionCan for ps in sm["pandaStates"] if ps.pandaType != log.PandaState.PandaType.unknown):
       break
 
-    # --- MODIFICATION START ---
-    # Initialize window_code and try up to 4 times to get a non-zero code
-    # --- MODIFICATION END ---
-    #window_code = get_windows_status(can_parser, can_sock)
-
     with Panda(disable_checks=True) as panda:
       panda.set_safety_mode(panda.SAFETY_TOYOTA)
       panda.can_send(0x750, LOCK_CMD, 0)
       time.sleep(0.125)
       panda.send_heartbeat()
+      
       if params.get_bool("FoldMirrors"):
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, MIRR_FOLD_R, 0)
         time.sleep(0.125)
         panda.send_heartbeat()
-      if params.get_bool("FoldMirrors"):
-        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, MIRR_FOLD_L, 0)
         time.sleep(0.125)
         panda.send_heartbeat()    
         
-      if params.get_bool("CloseWindows"):
+      if params.get_bool("CloseWindows") and window_code != 0:
         window_positions = {'RR': WINDOW_CLOSE_RR, 'RL': WINDOW_CLOSE_RL, 'FL': WINDOW_CLOSE_FL, 'FR': WINDOW_CLOSE_FR}
         for window, command in window_positions.items():
           if get_window_state(window_code, window) != 0:
@@ -232,7 +214,6 @@ def lock_doors(lock_doors_timer, sm):
             panda.can_send(0x750, command, 0)
             time.sleep(0.125)
             panda.send_heartbeat()
-      
 
     time.sleep(1)
 
