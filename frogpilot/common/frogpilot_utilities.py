@@ -159,12 +159,13 @@ def is_url_pingable(url):
     return False
 
 def lock_doors(lock_doors_timer, sm):
+  # Record the start time
+  start_time = time.monotonic()
   # wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
 
   can_parser = CANParser("toyota_nodsu_pt_generated", [("DOOR_LOCKS", 3)], bus=0)
   can_sock = messaging.sub_sock("can", timeout=100)
-
-  # --- MODIFICATION START ---
+  
   # Initialize window_code and try to get a non-zero code
   window_code = 0
   for _ in range(8):  # Try up to 8 times
@@ -181,9 +182,14 @@ def lock_doors(lock_doors_timer, sm):
     if window_code != 0:
       break  # Success! Exit the retry loop
     time.sleep(0.5) # Wait before retrying
-  # --- MODIFICATION END ---
+
+  # --- Calculate the elapsed time and adjust the timer ---
+  elapsed_time = time.monotonic() - start_time
+  adjusted_timer = max(0, lock_doors_timer - elapsed_time)
   
-  wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
+  # Call wait_for_no_driver with the adjusted timer
+  wait_for_no_driver(sm, door_checks=True, time_threshold=adjusted_timer)
+  #wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
 
   while True:
     sm.update()
