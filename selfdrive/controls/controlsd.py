@@ -187,6 +187,7 @@ class Controls:
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
     # FrogPilot variables
+    self.disengaged_due_to_brake = False  # Auto reengae
     self.frogpilot_toggles = get_frogpilot_toggles()
 
     self.belowSteerSpeed_shown = False
@@ -517,10 +518,12 @@ class Controls:
       # user and immediate disable always have priority in a non-disabled state
       if self.events.contains(ET.USER_DISABLE):
         self.state = State.disabled
+        self.disengaged_due_to_brake = EventName.pedalPressed in self.events.names  # Auto reengage
         self.current_alert_types.append(ET.USER_DISABLE)
 
       elif self.events.contains(ET.IMMEDIATE_DISABLE):
         self.state = State.disabled
+        self.disengaged_due_to_brake = False  # Auto reengage
         self.current_alert_types.append(ET.IMMEDIATE_DISABLE)
 
       else:
@@ -546,6 +549,7 @@ class Controls:
 
           elif self.soft_disable_timer <= 0:
             self.state = State.disabled
+            self.disengaged_due_to_brake = False  # Auto reengae
 
         # PRE ENABLING
         elif self.state == State.preEnabled:
