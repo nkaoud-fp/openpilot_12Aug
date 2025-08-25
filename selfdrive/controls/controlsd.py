@@ -249,6 +249,17 @@ class Controls:
     if CS.canValid:
       self.events.add_from_msg(CS.events)
 
+    # =================================================================
+    # START: Add this code for brake release re-engagement
+    # =================================================================
+    # Re-engage on brake pedal release, only if brake caused the disengagement
+    if self.disengaged_due_to_brake and self.CS_prev.brakePressed and not CS.brakePressed and not self.enabled:
+      self.events.add(EventName.buttonEnable)
+    # =================================================================
+    # END: Code addition
+    # =================================================================
+
+
     # Create events for temperature, disk space, and memory
     if self.sm['deviceState'].thermalStatus >= ThermalStatus.red:
       self.events.add(EventName.overheat)
