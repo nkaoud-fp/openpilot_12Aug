@@ -206,9 +206,10 @@ def lock_doors(lock_doors_timer, sm):
       # Auto Mirror Folding 
       if params.get_bool("FoldMirrors"):
         mirror_commands = {'R': MIRR_FOLD_R, 'L': MIRR_FOLD_L}
+        panda.set_safety_mode(panda.SAFETY_TOYOTA)
         for command in mirror_commands.values():
             #panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
-            panda.set_safety_mode(panda.SAFETY_TOYOTA)
+            #panda.set_safety_mode(panda.SAFETY_TOYOTA)
             panda.can_send(0x750, command, 0)
             time.sleep(0.125)
             panda.send_heartbeat()
