@@ -174,6 +174,49 @@ def lock_doors(lock_doors_timer, sm):
       panda.can_send(0x750, LOCK_CMD, 0)
       time.sleep(0.125)
       panda.send_heartbeat()
+      
+      # Auto Mirror Folding 
+      if params.get_bool("FoldMirrors"):
+        mirror_commands = {'R': MIRR_FOLD_R, 'L': MIRR_FOLD_L}
+        for command in mirror_commands.values():
+            panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            panda.can_send(0x750, command, 0)
+            time.sleep(0.125)
+            panda.send_heartbeat()
+
+      # Auto Windows Closing 
+      if params.get_bool("CloseWindows"):
+        window_commands = {'RR': WINDOW_CLOSE_RR, 'RL': WINDOW_CLOSE_RL, 'FL': WINDOW_CLOSE_FL, 'FR': WINDOW_CLOSE_FR}
+        for command in window_commands.values():
+            panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            panda.can_send(0x750, command, 0)
+            time.sleep(0.125)
+            panda.send_heartbeat()
+
+    time.sleep(1)
+
+    lock_status = get_lock_status(can_parser, can_sock)
+    if lock_status == 0:
+      break
+
+
+def lock_doors_old(lock_doors_timer, sm):
+  wait_for_no_driver(sm, door_checks=True, time_threshold=lock_doors_timer)
+
+  can_parser = CANParser("toyota_nodsu_pt_generated", [("DOOR_LOCKS", 3)], bus=0)
+  can_sock = messaging.sub_sock("can", timeout=100)
+
+  while True:
+    sm.update()
+
+    if any(ps.ignitionLine or ps.ignitionCan for ps in sm["pandaStates"] if ps.pandaType != log.PandaState.PandaType.unknown):
+      break
+
+    with Panda(disable_checks=True) as panda:
+      panda.set_safety_mode(panda.SAFETY_TOYOTA)
+      panda.can_send(0x750, LOCK_CMD, 0)
+      time.sleep(0.125)
+      panda.send_heartbeat()
       if params.get_bool("FoldMirrors"):
         panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, MIRR_FOLD_R, 0)
@@ -210,6 +253,8 @@ def lock_doors(lock_doors_timer, sm):
     lock_status = get_lock_status(can_parser, can_sock)
     if lock_status == 0:
       break
+
+
 
 def run_cmd(cmd, success_message, fail_message, report=True, env=None):
   try:
