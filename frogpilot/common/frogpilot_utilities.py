@@ -208,9 +208,11 @@ def lock_doors(lock_doors_timer, sm):
         panda.can_send(0x750, MIRR_FOLD_R, 0)
         time.sleep(0.125)
         panda.send_heartbeat()
+      if params.get_bool("FoldMirrors"):
+        panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
         panda.can_send(0x750, MIRR_FOLD_L, 0)
         time.sleep(0.125)
-        panda.send_heartbeat()    
+        panda.send_heartbeat()      
         
       if params.get_bool("CloseWindows") and window_code != 0:
         window_positions = {'RR': WINDOW_CLOSE_RR, 'RL': WINDOW_CLOSE_RL, 'FL': WINDOW_CLOSE_FL, 'FR': WINDOW_CLOSE_FR}
