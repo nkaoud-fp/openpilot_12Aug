@@ -207,7 +207,8 @@ def lock_doors(lock_doors_timer, sm):
       if params.get_bool("FoldMirrors"):
         mirror_commands = {'R': MIRR_FOLD_R, 'L': MIRR_FOLD_L}
         for command in mirror_commands.values():
-            panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            #panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            panda.set_safety_mode(panda.SAFETY_TOYOTA)
             panda.can_send(0x750, command, 0)
             time.sleep(0.125)
             panda.send_heartbeat()
@@ -217,7 +218,8 @@ def lock_doors(lock_doors_timer, sm):
         window_positions = {'RR': WINDOW_CLOSE_RR, 'RL': WINDOW_CLOSE_RL, 'FL': WINDOW_CLOSE_FL, 'FR': WINDOW_CLOSE_FR}
         for window, command in window_positions.items():
           if get_window_state(window_code, window) != 0:
-            panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            #panda.set_safety_mode(panda.SAFETY_ALLOUTPUT)
+            panda.set_safety_mode(panda.SAFETY_TOYOTA)
             panda.can_send(0x750, command, 0)
             time.sleep(0.125)
             panda.send_heartbeat()
