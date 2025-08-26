@@ -441,17 +441,34 @@ static bool toyota_tx_hook(const CANPacket_t *to_send) {
     }
   }
 
+
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   if (addr == 0x750) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = (GET_BYTES(to_send, 0, 4) != 0x003E020FU) || (GET_BYTES(to_send, 4, 4) != 0x0U);
     // AleSato added some more hack'sss
     bool valid_uds_msgs = (GET_BYTES(to_send, 0, 4) == 0x11300540U);  // automatic door locking and unlocking
-    if (invalid_uds_msg && !valid_uds_msgs) {
+
+    // FrogPilot: Add custom commands for folding mirrors
+    bool is_mirror_fold_cmd = ((GET_BYTE(to_send, 0) == 0xA5) || (GET_BYTE(to_send, 0) == 0xA6)) &&
+                              (GET_BYTE(to_send, 1) == 0x04) && (GET_BYTE(to_send, 2) == 0x30) &&
+                              (GET_BYTE(to_send, 3) == 0x21) && (GET_BYTE(to_send, 4) == 0x00) &&
+                              (GET_BYTE(to_send, 5) == 0x08) && (GET_BYTE(to_send, 6) == 0x00) &&
+                              (GET_BYTE(to_send, 7) == 0x00);
+
+    // FrogPilot: Add custom commands for closing windows
+    bool is_window_close_cmd = ((GET_BYTE(to_send, 0) >= 0x90) && (GET_BYTE(to_send, 0) <= 0x93)) &&
+                               (GET_BYTE(to_send, 1) == 0x04) && (GET_BYTE(to_send, 2) == 0x30) &&
+                               (GET_BYTE(to_send, 3) == 0x01) && (GET_BYTE(to_send, 4) == 0x05) &&
+                               (GET_BYTE(to_send, 5) == 0x20) && (GET_BYTE(to_send, 6) == 0x00) &&
+                               (GET_BYTE(to_send, 7) == 0x00);
+
+    if (invalid_uds_msg && !valid_uds_msgs && !is_mirror_fold_cmd && !is_window_close_cmd) {
       tx = 0;
     }
   }
 
+  
   return tx;
 }
 
