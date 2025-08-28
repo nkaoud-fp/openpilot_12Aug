@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import argparse
 import os
 import re
 import time
@@ -9,16 +8,10 @@ import cereal.messaging as messaging
 import opendbc
 
 #
-## On your Comma device's terminal
-##
-## EITHER run with no arguments (defaults to toyota_nodsu_pt_generated):
+## On your Comma device's terminal, simply run the script:
 ##   python3 /data/dbc_discovery.py
-##
-## OR specify a different source DBC:
-##   python3 /data/dbc_discovery.py another_source_file
 #
-#  This script discovers unknown CAN messages and intelligently creates or updates
-#  a skeleton DBC file for them.
+#  The script will then prompt you to choose a discovery mode.
 #
 
 def get_message_ids_from_file(dbc_file_path):
@@ -99,30 +92,59 @@ def update_dbc_file(newly_discovered_msgs, output_filename):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Discover and log unknown CAN messages to a sorted DBC file.",
-        formatter_class=argparse.RawTextHelpFormatter
-    )
-    # --- MODIFIED LINE ---
-    # Made the source_dbc argument optional with a default value
-    parser.add_argument("source_dbc", nargs='?', default="toyota_nodsu_pt_generated", 
-                        help="Name of the source DBC file (default: toyota_nodsu_pt_generated)")
-    parser.add_argument("-o", "--output", default="/data/new_toyota_messages.dbc", 
-                        help="Path to the output DBC file (default: /data/new_toyota_messages.dbc)")
-    args = parser.parse_args()
+    source_ids = set()
+    output_filename = "/data/new_discovered_messages.dbc"
 
-    source_dbc_name = args.source_dbc.replace('.dbc', '')
-    opendbc_dir = os.path.dirname(opendbc.__file__)
-    source_dbc_path = os.path.join(opendbc_dir, f"{source_dbc_name}.dbc")
-    
-    print(f"Loading source DBC: {source_dbc_path}")
-    source_ids = get_message_ids_from_file(source_dbc_path)
-    if not source_ids:
-        print(f"Error: Source DBC '{source_dbc_name}' not found or is empty.")
-        return
+    # --- Interactive Menu ---
+    while True:
+        print("\n--- DBC Discovery Mode ---")
+        print("1: Use a reference DBC (find unknown messages)")
+        print("2: Start from scratch (discover all messages)")
+        print("3: Exit")
+        choice = input("Enter your choice [1, 2, or 3]: ")
 
-    print(f"Target DBC file: {args.output}")
-    existing_generated_ids = get_message_ids_from_file(args.output)
+        if choice == '1':
+            # --- MODIFIED SECTION: Added default value for the prompt ---
+            default_dbc = "toyota_nodsu_pt_generated"
+            prompt = f"Enter the source DBC file [{default_dbc}]: "
+            source_name_input = input(prompt)
+
+            if not source_name_input.strip():
+                source_name_input = default_dbc
+            
+            source_name = source_name_input.lower().replace('.dbc', '')
+            
+            opendbc_dir = os.path.dirname(opendbc.__file__)
+            source_dbc_path = os.path.join(opendbc_dir, f"{source_name}.dbc")
+            
+            print(f"Loading reference DBC: {source_dbc_path}")
+            source_ids = get_message_ids_from_file(source_dbc_path)
+
+            if not source_ids:
+                print(f"❌ Error: Source DBC '{source_name}' not found or is empty. Please try again.")
+                continue
+            else:
+                break
+
+        elif choice == '2':
+            print("🚀 Starting in 'scratch' mode. All messages will be treated as new.")
+            break
+
+        elif choice == '3':
+            print("Exiting.")
+            return
+        
+        else:
+            print("Invalid choice. Please enter 1, 2, or 3.")
+
+    # Prompt for output file
+    output_prompt = f"Enter the output DBC file path [{output_filename}]: "
+    user_output_path = input(output_prompt)
+    if user_output_path.strip():
+        output_filename = user_output_path.strip()
+
+    print(f"\nTarget DBC file: {output_filename}")
+    existing_generated_ids = get_message_ids_from_file(output_filename)
     
     print(f"Loaded {len(source_ids)} IDs from source and {len(existing_generated_ids)} IDs from target.")
     print("\nMonitoring CAN bus. Press Ctrl+C to stop and update file.")
@@ -158,7 +180,7 @@ def main():
                 data = newly_discovered_msgs[msg_id]
                 print(f"  - ID: {msg_id:<5} (0x{msg_id:X:<4}) | Count: {data['count']:<6} | Max Length: {data['max_dlc']} bytes")
         
-        update_dbc_file(newly_discovered_msgs, args.output)
+        update_dbc_file(newly_discovered_msgs, output_filename)
         print("----------------------------------")
 
 if __name__ == "__main__":
